@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Press Your Uptime</title>
+<meta name="claude:search" content="A maintenance-themed press-your-luck game show for 2 to 4 teams. Hit STOP on a flashing 18-square board to win task completion, uptime and spare parts savings, and dodge Downtime Gremlins like skipped PMs and retiring experts. Dark Limble-branded game board with a final scoreboard. Similar to a TV buzzer-and-board game show.">
+<link rel="icon" href="limble-icon-green-transparent.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700;800;900&family=Overpass+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: Limble dark game show. One screen board, ring of 18 squares around a center stage. */
+:root{
+  --bg:#040723; --surf:#0C1030; --plum:#1F0E3D; --line:#1F2340;
+  --green:#BAFF42; --grit:#89D701; --ivory:#FFFFF0; --muted:#A8ABBF;
+  --orange:#FF4A21; --yellow:#F8F8CB; --lav:#C9B8FF;
+  --display:"Public Sans",Arial,Helvetica,sans-serif; --mono:"Overpass Mono","New Science Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ivory);font-family:var(--display);font-weight:450;-webkit-font-smoothing:antialiased}
+body{min-height:100%;background:radial-gradient(1200px 600px at 50% -10%,#14104a 0%,var(--bg) 60%)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.mono{font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="gremlin" viewBox="0 0 100 100">
+    <g fill="currentColor">
+      <g id="gteeth">
+        <rect x="44" y="16" width="12" height="15" rx="2"/>
+        <rect x="44" y="16" width="12" height="15" rx="2" transform="rotate(45 50 56)"/>
+        <rect x="44" y="16" width="12" height="15" rx="2" transform="rotate(90 50 56)"/>
+        <rect x="44" y="16" width="12" height="15" rx="2" transform="rotate(135 50 56)"/>
+        <rect x="44" y="16" width="12" height="15" rx="2" transform="rotate(180 50 56)"/>
+        <rect x="44" y="16" width="12" height="15" rx="2" transform="rotate(225 50 56)"/>
+        <rect x="44" y="16" width="12" height="15" rx="2" transform="rotate(270 50 56)"/>
+        <rect x="44" y="16" width="12" height="15" rx="2" transform="rotate(315 50 56)"/>
+      </g>
+      <circle cx="50" cy="56" r="31"/>
+    </g>
+    <ellipse cx="37" cy="51" rx="9.5" ry="11" fill="#FFFFF0"/>
+    <ellipse cx="63" cy="51" rx="9.5" ry="11" fill="#FFFFF0"/>
+    <circle cx="40" cy="54" r="4.5" fill="#040723"/>
+    <circle cx="60" cy="54" r="4.5" fill="#040723"/>
+    <path d="M25 37 L46 46 M75 37 L54 46" stroke="#040723" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M33 70 L40 64 L46 71 L52 64 L58 71 L67 64" fill="none" stroke="#040723" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M45 71 L48 81 L51 71Z" fill="#FFFFF0"/>
+    <path d="M70 34 L77 42 L69 44 L76 53" fill="none" stroke="#040723" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
+  </symbol>
+</svg>
+
+<!-- ===================== SETUP ===================== -->
+<style>
+#setup .hero{display:grid;gap:24px;grid-template-columns:1.1fr .9fr;align-items:start;padding-top:12px}
+#setup .logo{height:44px;width:auto;display:block;margin-bottom:28px}
+#setup h1{font-size:clamp(40px,7vw,76px);font-weight:900;line-height:.95;letter-spacing:-.02em;text-wrap:balance}
+#setup h1 em{font-style:normal;color:var(--green)}
+#setup .lede{margin-top:18px;font-size:18px;line-height:1.5;color:var(--muted);max-width:52ch}
+#setup .rules{margin:26px 0 0;padding:0;list-style:none;display:grid;gap:10px;max-width:56ch}
+#setup .rules li{display:grid;grid-template-columns:30px 1fr;gap:12px;font-size:15px;line-height:1.45}
+#setup .rules .n{font-family:var(--mono);font-weight:700;color:var(--bg);background:var(--green);border-radius:6px;height:24px;display:grid;place-items:center;font-size:13px}
+#setup .rules b{color:var(--ivory)}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:22px}
+#setup .panel h2{font-size:14px;color:var(--green);margin-bottom:14px}
+.seg{display:flex;gap:8px;margin-bottom:18px}
+.seg button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--green);color:var(--bg);border-color:var(--green)}
+.names{display:grid;gap:10px;margin-bottom:20px}
+.names label{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.names input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ivory);font:inherit;font-weight:600}
+.btn-go{width:100%;padding:16px;border-radius:12px;border:0;background:var(--green);color:var(--bg);font-weight:900;font-size:18px;letter-spacing:.02em}
+.btn-go:hover{background:#cbff6b}
+@media (max-width:820px){#setup .hero{grid-template-columns:1fr}}
+
+.src{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--surf);padding:12px 16px;font-size:13.5px;line-height:1.5;color:var(--muted);max-width:70ch}
+.src summary{cursor:pointer;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.src ul{margin:10px 0 0;padding-left:18px;display:grid;gap:4px}
+.src a{color:var(--ivory)}
+.src p{margin:10px 0 0}
+</style>
+<main id="setup" class="wrap">
+  <div class="hero">
+    <div>
+      <img class="logo" src="limble-logo-dark-bg-transparent.png" alt="Limble">
+      <h1>Press Your <em>Uptime</em></h1>
+      <p class="lede">A maintenance game show. Stack task completion, uptime and spare parts savings. Wake a Downtime Gremlin and it all walks out the door.</p>
+      <ol class="rules">
+        <li><span class="n">1</span><span><b>Spin.</b> The lights race around the board. Hit STOP to lock a square. Each team gets 3 spins a round.</span></li>
+        <li><span class="n">2</span><span><b>Bank wins.</b> Prizes add points and move your task completion %, uptime % and spare parts savings.</span></li>
+        <li><span class="n">3</span><span><b>Dodge gremlins.</b> A gremlin wipes your score and KPIs. A double gremlin also costs your remaining spins and drops you below baseline.</span></li>
+        <li><span class="n">4</span><span><b>Pass or press.</b> After your first spin you can pass the rest to another team. They have to play them.</span></li>
+        <li><span class="n">5</span><span><b>Limble squares.</b> A Shield absorbs your next gremlin. Skip Two moves the lights two squares ahead.</span></li>
+      </ol>
+      <details class="src"><summary>Where the real numbers come from</summary><p>Game scores and the 90% uptime baseline are illustrative. The 54% task completion baseline and every result quoted in the tips come from published Limble material. Results vary by site.</p><ul><li><a href="https://www.manufacturingdive.com/press-release/20261006-limble-report-finds-maintenance-teams-struggling-to-get-ahead-of-downtime-1/" target="_blank" rel="noopener">Limble State of Maintenance Report 2026</a> (54% PM completion, reactive risk)</li><li><a href="https://www.manufacturingdive.com/news/maintenance-teams-downtime-AI-limble/832416/" target="_blank" rel="noopener">Manufacturing Dive on the report</a> ($100K+ downtime from missed PMs)</li><li><a href="https://www.manufacturing.net/operations/news/22974032/limble-to-unveil-new-state-of-maintenance-research-at-2026-maintenance-hero-summit" target="_blank" rel="noopener">Knowledge-loss findings</a> (74% single-person dependence, 47% unrecoverable loss)</li><li><a href="https://www.casestudies.com/company/limble-cmms/case-study/cornerstones-secret-to-preventive-maintenance-success" target="_blank" rel="noopener">Cornerstone Building Brands</a> (99% PM completion, 80% planned, 63% fewer downtime events)</li><li><a href="https://www.casestudies.com/company/limble-cmms/case-study/island-abbey-nutritionals-achieves-98-uptime" target="_blank" rel="noopener">Island Abbey Nutritionals</a> (98% uptime, 30% lower parts costs, 90% less audit time)</li><li><a href="https://limblecmms.com/solutions/downtime" target="_blank" rel="noopener">Allagash Brewing</a> (200% more tasks completed, fewer breakdowns)</li><li><a href="https://www.casestudies.com/company/limble-cmms/case-study/pure-green-farms-path-to-thousands-in-monthly-savings" target="_blank" rel="noopener">Pure Green Farms</a> (7.5x faster recovery)</li><li><a href="https://www.casestudies.com/company/limble-cmms/case-study/tara-manufacturing-customer-case-study" target="_blank" rel="noopener">Tara Manufacturing</a> ($100K+ first-year savings)</li><li><a href="https://limblecmms.com/?p=9813" target="_blank" rel="noopener">MidWest Materials</a> (purchase turnaround 45 to under 10 days)</li><li><a href="https://limblecmms.com/?p=29375" target="_blank" rel="noopener">Liberty Safe</a> (critical spares logged, results in 90 days)</li><li><a href="https://limblecmms.com/?p=29075" target="_blank" rel="noopener">Limble spare parts page</a> (29% average parts savings)</li><li><a href="https://limblecmms.com/?p=31629" target="_blank" rel="noopener">Caglia</a> (phone-based work requests)</li></ul></details>
+    </div>
+    <div class="panel">
+      <h2 class="mono">Set up the floor</h2>
+      <div class="seg" role="group" aria-label="Number of teams">
+        <button type="button" data-n="2" aria-pressed="false">2 teams</button>
+        <button type="button" data-n="3" aria-pressed="true">3 teams</button>
+        <button type="button" data-n="4" aria-pressed="false">4 teams</button>
+      </div>
+      <div class="names" id="nameFields"></div>
+      <button class="btn-go" id="startBtn" type="button">Start the game</button>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== GAME ===================== -->
+<style>
+#game .top{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#game .top img{height:28px;width:auto}
+#game .top .sp{flex:1}
+.chip{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--ivory)}
+.chip.rd{background:var(--plum);border-color:#3a2370;color:var(--green)}
+.ghost{background:transparent;border:1px solid var(--line);padding:7px 12px;border-radius:999px;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.ghost:hover{color:var(--ivory);border-color:var(--muted)}
+
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:14px;border-radius:22px;background:linear-gradient(160deg,#13104a,#0a0d30);border:1px solid #2a2870;box-shadow:0 0 0 4px #0C1030,0 30px 80px rgba(0,0,0,.5)}
+.board.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}15%{transform:translate(-7px,3px)}30%{transform:translate(8px,-4px)}45%{transform:translate(-6px,-3px)}60%{transform:translate(6px,4px)}80%{transform:translate(-3px,2px)}}
+.tile{grid-row:var(--r);grid-column:var(--c);position:relative;min-height:96px;border-radius:12px;padding:8px 8px 8px 12px;background:var(--plum);border:2px solid #2d1a55;display:flex;flex-direction:column;justify-content:space-between;gap:2px;overflow:hidden;transition:transform .08s,background .1s,border-color .1s,box-shadow .1s}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--cc,var(--muted))}
+.tile .cat{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;color:var(--cc,var(--muted));line-height:1.15}
+.tile .big{font-size:25px;font-weight:900;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.tile .foot{font-size:11px;color:var(--muted);font-weight:600;line-height:1.2}
+.tile.t-tasks{--cc:var(--green)}.tile.t-uptime{--cc:var(--yellow)}.tile.t-parts{--cc:var(--lav)}.tile.t-limble{--cc:var(--ivory)}.tile.t-sme{--cc:var(--green)}
+.tile.t-gremlin{--cc:var(--orange);background:#2b0f1f;border-color:#5a1d2a;color:var(--orange)}
+.tile.t-gremlin .gr{display:flex;gap:2px;justify-content:center;align-items:center;flex:1}
+.tile.t-gremlin .gsvg{width:44px;height:44px;flex:none}
+.tile.t-gremlin.dbl .gsvg{width:36px;height:36px}
+.tile.t-gremlin .foot{color:#ffb4a3;text-align:center}
+.tile .ico{position:absolute;right:6px;top:6px;width:22px;height:22px;opacity:.9}
+.tile.on{background:#2b3d00;border-color:var(--green);transform:scale(1.045);z-index:2;box-shadow:0 0 0 3px rgba(186,255,66,.35),0 0 28px rgba(186,255,66,.55)}
+.tile.t-gremlin.on{background:#5a1608;border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,74,33,.4),0 0 28px rgba(255,74,33,.6)}
+.tile.on .foot{color:var(--ivory)}
+.tile.locked{animation:pop .6s ease-out 1}
+@keyframes pop{0%{transform:scale(1.04)}30%{transform:scale(1.14)}100%{transform:scale(1.06)}}
+.tile.dim{opacity:.55}
+
+.stage{grid-column:2/6;grid-row:2/5;border-radius:16px;background:radial-gradient(500px 280px at 50% 0%,#2a1560 0%,var(--plum) 60%);border:2px solid #3a2370;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:290px}
+.stage .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stage .who{font-size:20px;font-weight:900;letter-spacing:-.01em}
+.stage .pill{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--green)}
+.card{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:center;padding:6px 4px;min-height:120px}
+.card .k{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.card .hl{font-size:clamp(22px,3.4vw,34px);font-weight:900;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+.card .sub{font-size:15px;color:var(--ivory);font-weight:600}
+.card .tip{font-size:13.5px;color:var(--muted);line-height:1.4;max-width:46ch;margin:2px auto 0}
+.card .tip b{color:var(--green);font-weight:700}
+.card.good .hl{color:var(--green)}
+.card.bad .hl{color:var(--orange)}
+.card.bad .gbig{display:flex;justify-content:center;gap:8px;color:var(--orange)}
+.card .gbig svg{width:72px;height:72px;animation:wob .5s ease-in-out infinite alternate}
+@keyframes wob{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.lights{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.lights i{width:10px;height:10px;border-radius:50%;background:var(--green);animation:blink .5s infinite alternate}
+.lights i:nth-child(2){animation-delay:.12s}.lights i:nth-child(3){animation-delay:.24s}.lights i:nth-child(4){animation-delay:.36s}.lights i:nth-child(5){animation-delay:.48s}
+@keyframes blink{from{opacity:.2}to{opacity:1}}
+.acts{display:grid;gap:8px}
+.main{width:100%;padding:16px;border-radius:14px;border:0;font-weight:900;font-size:22px;letter-spacing:.02em;background:var(--green);color:var(--bg);box-shadow:0 5px 0 #6a9a12}
+.main:active{transform:translateY(3px);box-shadow:0 2px 0 #6a9a12}
+.main.stop{background:var(--yellow);box-shadow:0 5px 0 #a8a85a;font-size:30px;animation:pulse .5s infinite alternate}
+.main.cont{background:var(--ivory);box-shadow:0 5px 0 #a5a58f}
+.main[disabled]{opacity:.5;cursor:default}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.025)}}
+.pass{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
+.pass button{padding:7px 12px;border-radius:999px;border:1px solid #5a3fa0;background:transparent;font-weight:700;font-size:13px}
+.pass button:hover{background:#3a2370}
+
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:14px}
+.pc{background:var(--surf);border:2px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px;position:relative}
+.pc.act{border-color:var(--green);box-shadow:0 0 0 3px rgba(186,255,66,.15)}
+.pc .r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pc .nm{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .sc{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+.pc .sc.neg{color:var(--orange)}
+.pc .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pc .kp div{background:var(--bg);border-radius:8px;padding:6px 8px}
+.pc .kp small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.pc .kp b{font-size:15px;font-variant-numeric:tabular-nums}
+.pc .kp b.dn{color:var(--orange)}
+.pc .tags{display:flex;gap:6px;flex-wrap:wrap;min-height:22px}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.sp{color:var(--green);border-color:#3b5a10}
+.tag.sh{color:var(--ivory);border-color:var(--ivory)}
+.tag.fr{color:var(--yellow);border-color:#6d6d3a}
+
+@media (max-width:760px){
+  .tile{grid-row:auto;grid-column:auto;min-height:88px;padding:6px 6px 6px 11px}
+  .tile .big{font-size:21px}.tile .cat{font-size:9px}.tile .foot{font-size:10.5px}
+  #game .top .chip,#game .top .ghost{font-size:10px;padding:5px 9px}
+  #game .top img{height:24px}
+  .tile.t-gremlin .gsvg{width:30px;height:30px}.tile.t-gremlin.dbl .gsvg{width:24px;height:24px}
+  .tile .ico{width:16px;height:16px}
+  .board{grid-template-columns:repeat(3,1fr);gap:6px;padding:8px}
+  .stage{grid-column:1/-1;grid-row:auto;order:-1;min-height:0}
+  .main.stop{font-size:26px}
+}
+</style>
+<main id="game" class="wrap" hidden>
+  <div class="top">
+    <img src="limble-logo-dark-bg-transparent.png" alt="Limble">
+    <span class="chip rd" id="roundChip">Round 1</span>
+    <span class="chip" id="gChip">3 gremlins loose</span>
+    <span class="sp"></span>
+    <button class="ghost" id="muteBtn" type="button" aria-pressed="false">Sound on</button>
+    <button class="ghost" id="quitBtn" type="button">Quit</button>
+  </div>
+  <div class="board" id="board">
+    <section class="stage" id="stage" aria-live="polite"></section>
+  </div>
+  <div class="players" id="players"></div>
+</main>
+
+<!-- ===================== FINAL ===================== -->
+<style>
+#final .head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+#final .head img{height:30px;width:auto}
+.champ{border-radius:22px;padding:26px;background:radial-gradient(700px 300px at 20% 0%,#2f1a6a,var(--plum));border:2px solid var(--green);margin-bottom:16px}
+.champ .k{color:var(--green);font-size:13px}
+.champ h2{font-size:clamp(34px,6vw,64px);font-weight:900;letter-spacing:-.02em;line-height:1;margin-top:6px;text-wrap:balance}
+.champ p{margin-top:10px;color:var(--muted);font-size:16px;max-width:60ch;line-height:1.45}
+.plant{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat small{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stat b{display:block;font-size:38px;font-weight:900;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.stat.g b{color:var(--green)}.stat.y b{color:var(--yellow)}.stat.l b{color:var(--lav)}
+.tbl{background:var(--surf);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+.tbl table{width:100%;border-collapse:collapse;min-width:620px}
+.tbl th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-align:left;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
+.tbl td{padding:14px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.w td{background:rgba(186,255,66,.07)}
+.rk{font-weight:900;font-size:20px;color:var(--green);width:44px}
+.tn{font-weight:800;font-size:17px}
+.bar{height:6px;border-radius:4px;background:var(--bg);margin-top:6px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:4px}
+.aw{display:inline-block;margin:3px 4px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--green);color:var(--bg);font-weight:700}
+.aw.y{background:var(--yellow)}.aw.l{background:var(--lav)}
+.fin-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.fin-act button{padding:14px 20px;border-radius:12px;border:0;font-weight:800;font-size:16px}
+.fin-act .p{background:var(--green);color:var(--bg)}
+.fin-act .s{background:transparent;border:1px solid var(--muted);color:var(--ivory)}
+.note{margin-top:18px;color:var(--muted);font-size:14px;line-height:1.5;max-width:70ch}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+</style>
+<main id="final" class="wrap" hidden>
+  <div class="head"><img src="limble-logo-dark-bg-transparent.png" alt="Limble"><span class="chip rd">Final results</span></div>
+  <div class="champ" id="champ"></div>
+  <div class="plant" id="plant"></div>
+  <div class="tbl"><table id="ftable"></table></div>
+  <p class="note">Game scores are illustrative. Real results quoted in the tips come from published Limble customer stories and surveys, listed on the start screen. Every gremlin on this board is something a CMMS is built to prevent: PMs that schedule themselves, procedures that stay with the asset when an expert leaves, and spare parts that reorder before the shelf is empty.</p>
+  <div class="fin-act">
+    <button class="p" id="againBtn" type="button">Play again, same teams</button>
+    <button class="s" id="newBtn" type="button">Change teams</button>
+  </div>
+</main>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var BASE={tasks:54,uptime:90.0,parts:0};
+var SPINS=3;
+
+/* ---------- content ---------- */
+var PRIZES=[
+ {k:'tasks',cat:'Task completion',name:'PM Compliance Surge',pts:2000,d:{tasks:8},tip:'Cornerstone Building Brands automated PM scheduling in Limble and reached 99% PM completion.'},
+ {k:'tasks',cat:'Task completion',name:'Overdue Tasks Cleared',pts:1250,d:{tasks:4},tip:'Allagash Brewing grew quarterly tasks completed 200% after moving to Limble.'},
+ {k:'tasks',cat:'Task completion',name:'Mobile Requests, Nothing Missed',pts:750,d:{tasks:3},spin:1,tip:'Caglia now takes work requests from any employee\u2019s phone, so nothing slips through.'},
+ {k:'tasks',cat:'Task completion',name:'Auto-Scheduled PMs',pts:700,d:{tasks:4},spin:1,tip:'Tara Manufacturing set up PM schedules and QR codes to machine history in Limble, and saw results within weeks.'},
+ {k:'tasks',cat:'Task completion',name:'Planned Beats Reactive',pts:2500,d:{tasks:10},tip:'Cornerstone shifted to 80% planned vs. reactive maintenance and cut downtime events 63%.'},
+ {k:'uptime',cat:'Uptime',name:'Uptime Boost',pts:1750,d:{uptime:1.0},tip:'Island Abbey Nutritionals went from roughly 50\u201360% uptime to 98% with Limble.'},
+ {k:'uptime',cat:'Uptime',name:'Weekly Breakdowns Go Monthly',pts:4000,d:{uptime:2.0},tip:'Allagash cut breakdowns from about once a week to less than once a month.'},
+ {k:'uptime',cat:'Uptime',name:'Sensor-Triggered Work Order',pts:2000,d:{uptime:1.2},tip:'Limble connects IoT sensors so a reading can trigger maintenance before the asset fails.'},
+ {k:'uptime',cat:'Uptime',name:'7.5x Faster Recovery',pts:1000,d:{uptime:0.6},spin:1,tip:'Pure Green Farms recovers from breakdowns 7.5x faster with Limble.'},
+ {k:'parts',cat:'Spare parts spend',name:'Right Part, Right Vendor',pts:1400,d:{parts:8},tip:'Limble reports customers save an average of 29% on spare parts by ordering the right amount from the right vendor.'},
+ {k:'parts',cat:'Spare parts spend',name:'Critical Spares Logged',pts:1000,d:{parts:5},tip:'Liberty Safe logged critical spares by location, tied them to assets, and saw results within 90 days.'},
+ {k:'parts',cat:'Spare parts spend',name:'Purchasing in Days, Not Weeks',pts:1500,d:{parts:4},tip:'MidWest Materials cut average purchase turnaround from 45 days to under 10.'},
+ {k:'parts',cat:'Spare parts spend',name:'Parts Costs Cut 30%',pts:800,d:{parts:10},tip:'Island Abbey Nutritionals reduced parts costs 30% with real-time inventory tracking.'},
+ {k:'sme',cat:'Task completion',name:'SME Knowledge Captured',pts:1000,d:{tasks:3},tip:'Interactive SOP checklists put the expert\u2019s steps in front of the next tech, right on the work order.'},
+ {k:'limble',cat:'Limble',name:'Limble Shield',shield:1,tip:'With 99% PM completion, Cornerstone cut downtime events 63%. Discipline is the shield.'},
+ {k:'limble',cat:'Limble',name:'Limble Skip Two',fast:1,tip:'Skip ahead: Tara Manufacturing passed $100K in savings in its first year.'}
+];
+var SINGLES=[
+ {short:'Skipped PMs',name:'Skipped PMs',tip:'Limble\u2019s 2026 survey: leaders estimate teams finish only 54% of scheduled PMs, and missed PMs can cost $100K+ in downtime.'},
+ {short:'SME retired',name:'The SME Retired',tip:'74% of maintenance teams have critical assets that depend on one person\u2019s knowledge (Limble State of Maintenance Report).'},
+ {short:'Surprise breakdown',name:'Surprise Breakdown',tip:'65% of surveyed teams say reactive work puts technicians in higher-risk situations at least monthly.'},
+ {short:'Parts stockout',name:'Parts Stockout',tip:'MidWest Materials used Limble parts inventory so they stopped running out of critical spares.'},
+ {short:'Audit finding',name:'Audit Finding',tip:'Island Abbey cut audit time 90% with documented work history in Limble.'}
+];
+var DOUBLES=[
+ {short:'Skipped PMs + SME retired',name:'Skipped PMs + SME Retired',dbl:1,tip:'47% of surveyed pros have lost knowledge they could not recover when someone left. Add missed PMs and it compounds.'},
+ {short:'Stockout + breakdown',name:'Stockout + Breakdown',dbl:1,tip:'No spare on the shelf and a dead asset: the $100K+ downtime scenario from Limble\u2019s survey.'}
+];
+
+/* ---------- utils ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(n){return (n<0?'−':'')+Math.abs(n).toLocaleString('en-US')}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var RING=[]; (function(){
+  var i;for(i=0;i<6;i++)RING.push([1,i+1]);
+  for(i=0;i<3;i++)RING.push([2+i,6]);
+  for(i=0;i<6;i++)RING.push([5,6-i]);
+  for(i=0;i<3;i++)RING.push([4-i,1]);
+})();
+
+/* ---------- sound ---------- */
+var AC=null,muted=false;
+function snd(f,d,type,v,to){
+  if(muted)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'square';o.frequency.setValueAtTime(f,t);
+    if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+    g.gain.setValueAtTime(v||.04,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+function jingle(notes){notes.forEach(function(n,i){setTimeout(function(){snd(n,.16,'triangle',.07)},i*110)})}
+
+/* ---------- state ---------- */
+var S=null, names=['Preventive Pros','Condition Crew','Run-to-Failure Rangers','Night Shift Techs'], count=3, chase=null;
+
+function newPlayer(n){return {name:n,score:0,tasks:BASE.tasks,uptime:BASE.uptime,parts:BASE.parts,spins:0,forced:false,shield:false,taken:0}}
+function cur(){return S.players[S.order[S.pos]]}
+
+/* ---------- setup ---------- */
+function renderNames(){
+  var h='';
+  for(var i=0;i<count;i++){h+='<label><span>T'+(i+1)+'</span><input type="text" id="nm'+i+'" maxlength="22" value="'+esc(names[i])+'" aria-label="Team '+(i+1)+' name"></label>'}
+  $('#nameFields').innerHTML=h;
+  [].forEach.call(document.querySelectorAll('.seg button'),function(b){b.setAttribute('aria-pressed',String(+b.dataset.n===count))});
+}
+document.querySelectorAll('.seg button').forEach(function(b){b.addEventListener('click',function(){saveNames();count=+b.dataset.n;renderNames()})});
+function saveNames(){for(var i=0;i<count;i++){var el=$('#nm'+i);if(el&&el.value.trim())names[i]=el.value.trim()}}
+$('#startBtn').addEventListener('click',function(){saveNames();startGame()});
+renderNames();
+
+function show(id){['setup','game','final'].forEach(function(x){$('#'+x).hidden=(x!==id)});$('#confetti').hidden=(id!=='final');window.scrollTo(0,0)}
+
+function startGame(){
+  S={round:1,players:names.slice(0,count).map(newPlayer),order:[],pos:0,phase:'decide',board:[],cursor:0,card:null};
+  beginRound(true);
+  show('game');
+  renderAll();
+}
+function beginRound(first){
+  var idx=S.players.map(function(_,i){return i});
+  if(!first){idx.sort(function(a,b){return S.players[a].score-S.players[b].score})}
+  S.order=idx;S.pos=0;
+  S.players.forEach(function(p){p.spins=SPINS;p.forced=false;p.taken=0});
+  S.phase='decide';S.card=null;
+  S.board=makeBoard();
+}
+
+/* ---------- board ---------- */
+function makeBoard(){
+  var r=S.round, mult=r===1?1:2;
+  var g=r===1?[shuffle(DOUBLES)[0]].concat(shuffle(SINGLES).slice(0,2)):shuffle(DOUBLES).concat(shuffle(SINGLES).slice(0,3));
+  var tiles=g.map(function(x){return {type:'gremlin',short:x.short,name:x.name,dbl:!!x.dbl,tip:x.tip}});
+  shuffle(PRIZES).slice(0,18-tiles.length).forEach(function(p){
+    var t={type:p.shield?'shield':p.fast?'fast':'prize',k:p.k,cat:p.cat,name:p.name,pts:(p.pts||0)*mult,d:p.d||{},spin:p.spin||0,tip:p.tip};
+    tiles.push(t);
+  });
+  return shuffle(tiles);
+}
+function bigText(t){
+  if(t.type==='shield')return 'SHIELD';
+  if(t.type==='fast')return 'SKIP 2';
+  if(t.d.tasks)return '+'+t.d.tasks+'%';
+  if(t.d.uptime)return '+'+t.d.uptime.toFixed(1)+'%';
+  if(t.d.parts)return '\u2212'+t.d.parts+'%';
+  return '+'+fmt(t.pts);
+}
+function tileHTML(t,i){
+  var pos=RING[i],st='style="--r:'+pos[0]+';--c:'+pos[1]+'"';
+  if(t.type==='gremlin'){
+    var s='<svg class="gsvg" viewBox="0 0 100 100" aria-hidden="true"><use href="#gremlin"/></svg>';
+    return '<div class="tile t-gremlin'+(t.dbl?' dbl':'')+'" data-i="'+i+'" '+st+'><span class="cat">'+(t.dbl?'Double gremlin':'Gremlin')+'</span><span class="gr">'+s+(t.dbl?s:'')+'</span><span class="foot">'+esc(t.short)+'</span></div>';
+  }
+  if(t.type==='shield'||t.type==='fast'){
+    return '<div class="tile t-limble" data-i="'+i+'" '+st+'><img class="ico" src="limble-icon-green-transparent.png" alt=""><span class="cat">Limble</span><span class="big">'+bigText(t)+'</span><span class="foot">'+(t.type==='shield'?'blocks next gremlin':'advance two squares')+'</span></div>';
+  }
+  var foot=fmt(t.pts)+' pts'+(t.spin?' + 1 spin':'');
+  var cls=t.k==='sme'?'tasks':t.k;
+  return '<div class="tile t-'+cls+'" data-i="'+i+'" '+st+'><span class="cat">'+esc(t.cat)+'</span><span class="big">'+bigText(t)+'</span><span class="foot">'+foot+'</span></div>';
+}
+function renderBoard(){
+  var b=$('#board'),stage=$('#stage');
+  [].slice.call(b.querySelectorAll('.tile')).forEach(function(n){n.remove()});
+  var h=S.board.map(tileHTML).join('');
+  stage.insertAdjacentHTML('beforebegin',h);
+}
+function setCursor(i){
+  S.cursor=i;
+  [].forEach.call(document.querySelectorAll('.tile.on'),function(n){n.classList.remove('on')});
+  var el=document.querySelector('.tile[data-i="'+i+'"]');if(el)el.classList.add('on');
+}
+
+/* ---------- rendering ---------- */
+function kpiHTML(p){
+  var t=p.tasks<BASE.tasks,u=p.uptime<BASE.uptime;
+  var parts=p.parts===0?'0%':p.parts>0?'\u2212'+p.parts+'%':'+'+(-p.parts)+'%';
+  return '<div><small>Task compl.</small><b class="'+(t?'dn':'')+'">'+p.tasks+'%</b></div><div><small>Uptime</small><b class="'+(u?'dn':'')+'">'+p.uptime.toFixed(1)+'%</b></div><div><small>Parts spend</small><b class="'+(p.parts<0?'dn':'')+'">'+parts+'</b></div>';
+}
+function renderPlayers(){
+  var a=cur();
+  $('#players').innerHTML=S.players.map(function(p){
+    var tags='';
+    if(p.spins)tags+='<span class="tag sp">'+p.spins+' spin'+(p.spins>1?'s':'')+'</span>';
+    if(p.shield)tags+='<span class="tag sh">Shield</span>';
+    if(p.forced&&p.spins)tags+='<span class="tag fr">Passed to</span>';
+    return '<div class="pc'+(p===a&&S.phase!=='roundend'?' act':'')+'"><div class="r1"><span class="nm">'+esc(p.name)+'</span><span class="sc'+(p.score<0?' neg':'')+'">'+fmt(p.score)+'</span></div><div class="kp">'+kpiHTML(p)+'</div><div class="tags">'+tags+'</div></div>';
+  }).join('');
+}
+function gcount(){return S.board.filter(function(t){return t.type==='gremlin'}).length}
+function renderStage(){
+  var p=cur(),st=$('#stage'),h='',acts='';
+  $('#roundChip').textContent='Round '+S.round+(S.round===2?' · double points':'');
+  $('#gChip').textContent=gcount()+' gremlins loose';
+  if(S.phase==='roundend'){
+    var rows=S.players.slice().sort(function(a,b){return b.score-a.score});
+    h='<div class="hd"><div class="who">Round '+S.round+' complete</div></div><div class="card"><div class="k">Standings</div>'+rows.map(function(r,i){return '<div class="sub">'+(i+1)+'. '+esc(r.name)+' · '+fmt(r.score)+'</div>'}).join('')+'<div class="tip">'+(S.round===1?'Round 2 pays double and releases more gremlins. Lowest score plays first.':'That is the game.')+'</div></div>';
+    acts='<button class="main cont" id="main" type="button">'+(S.round===1?'Start round 2':'See final results')+'</button>';
+  }else{
+    h='<div class="hd"><div class="who">'+esc(p.name)+'</div><div class="pill">'+p.spins+' spin'+(p.spins===1?'':'s')+' left</div></div>';
+    var c=S.card;
+    if(S.phase==='chase'){
+      c={cls:'',k:'Lights running',hl:'Hit STOP',sub:'No gremlins. Big wins.',extra:'<div class="lights"><i></i><i></i><i></i><i></i><i></i></div>'};
+    }else if(!c){
+      c={cls:'',k:'Your turn',hl:p.forced?'Spins were passed to you':'Press your uptime',sub:p.forced?'You have to play them. No passing back.':gcount()+' gremlins on the board',tip:p.forced?'':'Take a spin first. After that you can pass the rest.'};
+    }
+    h+='<div class="card '+(c.cls||'')+'">'+(c.gb?'<div class="gbig">'+c.gb+'</div>':'')+(c.k?'<div class="k">'+esc(c.k)+'</div>':'')+'<div class="hl">'+esc(c.hl)+'</div>'+(c.sub?'<div class="sub">'+esc(c.sub)+'</div>':'')+(c.tip?'<div class="tip"><b>Real world:</b> '+esc(c.tip)+'</div>':'')+(c.plain?'<div class="tip">'+esc(c.plain)+'</div>':'')+(c.extra||'')+'</div>';
+    if(S.phase==='decide'){
+      acts='<button class="main" id="main" type="button">Press your uptime ('+p.spins+' left)</button>';
+      if(p.taken>0&&!p.forced&&p.spins>0){
+        acts+='<div class="pass"><span>or pass '+p.spins+' spin'+(p.spins>1?'s':'')+' to</span>'+S.players.map(function(q,i){return q===p?'':'<button type="button" data-pass="'+i+'">'+esc(q.name)+'</button>'}).join('')+'</div>';
+      }else if(p.taken===0&&!p.forced){
+        acts+='<div class="pass"><span>Passing unlocks after your first spin.</span></div>';
+      }
+    }else if(S.phase==='chase'){
+      acts='<button class="main stop" id="main" type="button">STOP!</button>';
+    }else if(S.phase==='result'){
+      acts='<button class="main cont" id="main" type="button">'+(p.spins>0?'Next spin':'End turn')+'</button>';
+    }else{
+      acts='<button class="main" id="main" type="button" disabled>&hellip;</button>';
+    }
+  }
+  st.innerHTML=h+'<div class="acts">'+acts+'</div>';
+  var m=$('#main');if(m)m.addEventListener('click',onMain);
+  [].forEach.call(st.querySelectorAll('[data-pass]'),function(b){b.addEventListener('click',function(){doPass(+b.dataset.pass)})});
+}
+function renderAll(){renderBoard();renderPlayers();renderStage();setCursor(-1)}
+
+/* ---------- flow ---------- */
+function onMain(){
+  if(!S)return;
+  if(S.phase==='decide')startSpin();
+  else if(S.phase==='chase')stopSpin();
+  else if(S.phase==='result')afterResult();
+  else if(S.phase==='roundend')nextRound();
+}
+function startSpin(){
+  S.board=makeBoard();S.card=null;
+  S.phase='chase';
+  renderBoard();renderPlayers();renderStage();
+  var n=Math.floor(Math.random()*18);setCursor(n);
+  clearInterval(chase);
+  chase=setInterval(function(){
+    var k;do{k=Math.floor(Math.random()*18)}while(k===S.cursor);
+    setCursor(k);snd(520+Math.random()*200,.03,'square',.015);
+  },95);
+}
+function stopSpin(){
+  clearInterval(chase);chase=null;
+  var p=cur();p.spins--;p.taken++;
+  S.phase='busy';S.card={cls:'',k:'Locked in',hl:'Revealing\u2026'};
+  var el=document.querySelector('.tile[data-i="'+S.cursor+'"]');if(el)el.classList.add('locked');
+  snd(880,.12,'triangle',.08);
+  renderStage();
+  setTimeout(function(){resolve(S.cursor,false)},550);
+}
+function applyKpi(p,d){
+  if(d.tasks)p.tasks=Math.min(99,p.tasks+d.tasks);
+  if(d.uptime)p.uptime=Math.min(99,+(p.uptime+d.uptime).toFixed(1));
+  if(d.parts)p.parts=Math.min(35,p.parts+d.parts);
+}
+function resolve(i,viaSkip){
+  var t=S.board[i],p=cur();
+  setCursor(i);
+  if(t.type==='prize'){
+    p.score+=t.pts;applyKpi(p,t.d);if(t.spin)p.spins+=1;
+    var eff=t.d.tasks?'+'+t.d.tasks+'% task completion':t.d.uptime?'+'+t.d.uptime.toFixed(1)+'% uptime':t.d.parts?t.d.parts+'% less spare parts spend':'';
+    S.card={cls:'good',k:t.cat,hl:t.name,sub:eff+' · +'+fmt(t.pts)+' pts'+(t.spin?' · +1 spin':''),tip:t.tip};
+    jingle([660,880,1100]);
+    finishResult();
+  }else if(t.type==='shield'){
+    p.shield=true;
+    S.card={cls:'good',k:'Limble',hl:'Shield up',sub:'Your next gremlin gets blocked.',tip:t.tip};
+    jingle([523,784,1047,1568]);
+    finishResult();
+  }else if(t.type==='fast'){
+    if(viaSkip){S.card={cls:'good',k:'Limble',hl:'Skip Two, again',sub:'Nothing extra this time.',tip:t.tip};finishResult();return}
+    S.card={cls:'good',k:'Limble',hl:'Skip Two',sub:'Moving the lights two squares ahead…',tip:t.tip};
+    snd(400,.3,'triangle',.07,1200);
+    S.phase='busy';renderStage();
+    setTimeout(function(){var j=(i+2)%18;[].forEach.call(document.querySelectorAll('.tile.locked'),function(n){n.classList.remove('locked')});resolve(j,true)},1100);
+  }else{
+    if(p.shield){
+      p.shield=false;
+      S.card={cls:'good',k:'Blocked',hl:'Shield absorbed it',sub:t.name+' bounced off.',tip:t.tip};
+      jingle([784,988,1319]);
+      finishResult();return;
+    }
+    var gb='<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gremlin"/></svg>'+(t.dbl?'<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gremlin"/></svg>':'');
+    if(t.dbl){
+      p.score=-1000;p.tasks=BASE.tasks-5;p.uptime=+(BASE.uptime-1.5).toFixed(1);p.parts=-8;p.spins=0;
+      S.card={cls:'bad',gb:gb,k:'Double gremlin',hl:t.name,sub:'Score wiped, −1,000 pts, KPIs below baseline, spins gone.',tip:t.tip};
+      snd(220,.5,'sawtooth',.08,40);setTimeout(function(){snd(180,.6,'sawtooth',.08,30)},300);
+    }else{
+      p.score=0;p.tasks=BASE.tasks;p.uptime=BASE.uptime;p.parts=BASE.parts;
+      S.card={cls:'bad',gb:gb,k:'Downtime gremlin',hl:t.name,sub:'Score and KPIs wiped back to baseline.',tip:t.tip};
+      snd(200,.5,'sawtooth',.08,40);
+    }
+    var b=$('#board');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');
+    finishResult();
+  }
+}
+function finishResult(){
+  S.phase='result';
+  renderPlayers();renderStage();
+}
+function afterResult(){
+  var p=cur();
+  S.card=null;
+  [].forEach.call(document.querySelectorAll('.tile.locked'),function(n){n.classList.remove('locked')});
+  if(p.spins>0){S.phase='decide';renderPlayers();renderStage();return}
+  endTurn();
+}
+function endTurn(){
+  var p=cur();p.forced=false;
+  var n=S.order.length,nx=-1;
+  for(var k=1;k<=n;k++){var pos=(S.pos+k)%n;if(S.players[S.order[pos]].spins>0){nx=pos;break}}
+  if(nx<0){S.phase='roundend';setCursor(-1);renderPlayers();renderStage();jingle([523,659,784]);return}
+  S.pos=nx;cur().taken=0;S.phase='decide';
+  renderPlayers();renderStage();
+}
+function doPass(ti){
+  var p=cur(),t=S.players[ti];
+  var n=p.spins;t.spins+=n;t.forced=true;t.taken=0;p.spins=0;
+  S.pos=S.order.indexOf(ti);
+  S.card={cls:'',k:'Passed',hl:p.name+' passed '+n+' spin'+(n>1?'s':'')+' to '+t.name,sub:'They have to play them.',tip:''};
+  S.phase='decide';
+  snd(300,.2,'triangle',.06,500);
+  renderPlayers();renderStage();
+  S.card=null;
+}
+function nextRound(){
+  if(S.round===1){S.round=2;beginRound(false);renderAll()}
+  else{showFinal()}
+}
+
+/* ---------- final ---------- */
+function showFinal(){
+  var ps=S.players.slice().sort(function(a,b){return b.score-a.score});
+  var top=ps[0].score,winners=ps.filter(function(p){return p.score===top});
+  var mx=function(f){return Math.max.apply(null,S.players.map(f))};
+  var mt=mx(function(p){return p.tasks}),mu=mx(function(p){return p.uptime}),mp=mx(function(p){return p.parts});
+  var wn=winners.map(function(w){return w.name});
+  var kind=winners.length>1?'Co-champions':'Reliability champion';
+  var w0=winners[0];
+  $('#champ').innerHTML='<div class="k mono">'+kind+'</div><h2>'+esc(wn.join(' & '))+'</h2><p>'+fmt(top)+' points'+(winners.length>1?' each':'')+', '+w0.tasks+'% task completion, '+w0.uptime.toFixed(1)+'% uptime and '+(w0.parts>=0?w0.parts+'% less':(-w0.parts)+'% more')+' spare parts spend'+(winners.length>1?' (first listed team)':'')+'.</p>';
+  var n=S.players.length;
+  var at=S.players.reduce(function(s,p){return s+p.tasks},0)/n,au=S.players.reduce(function(s,p){return s+p.uptime},0)/n,tp=S.players.reduce(function(s,p){return s+p.parts},0)/n;
+  $('#plant').innerHTML=
+   '<div class="stat g"><small>Avg task completion</small><b>'+at.toFixed(0)+'%</b><span>Survey baseline '+BASE.tasks+'%. Best real case: 99%</span></div>'+
+   '<div class="stat y"><small>Avg uptime</small><b>'+au.toFixed(1)+'%</b><span>Illustrative baseline '+BASE.uptime.toFixed(1)+'%</span></div>'+
+   '<div class="stat l"><small>Avg spare parts spend</small><b>'+(tp>=0?'\u2212':'+')+Math.abs(tp).toFixed(0)+'%</b><span>Limble reports ~29% on average</span></div>';
+  var maxAbs=Math.max(1,mx(function(p){return Math.abs(p.score)}));
+  var rows=ps.map(function(p,i){
+    var aw='';
+    if(winners.indexOf(p)>-1)aw+='<span class="aw">Champion</span>';
+    if(p.tasks===mt&&mt>BASE.tasks)aw+='<span class="aw">PM hero</span>';
+    if(p.uptime===mu&&mu>BASE.uptime)aw+='<span class="aw y">Uptime ace</span>';
+    if(p.parts===mp&&mp>0)aw+='<span class="aw l">Parts saver</span>';
+    return '<tr class="'+(winners.indexOf(p)>-1?'w':'')+'"><td class="rk">'+(i+1)+'</td><td><div class="tn">'+esc(p.name)+'</div>'+aw+'</td><td><b>'+fmt(p.score)+'</b><div class="bar"><i style="width:'+Math.max(2,Math.round(Math.max(0,p.score)/maxAbs*100))+'%"></i></div></td><td>'+p.tasks+'%</td><td>'+p.uptime.toFixed(1)+'%</td><td>'+(p.parts===0?'0%':p.parts>0?'\u2212'+p.parts+'%':'+'+(-p.parts)+'%')+'</td></tr>';
+  }).join('');
+  $('#ftable').innerHTML='<thead><tr><th></th><th>Team</th><th>Score</th><th>Task completion</th><th>Uptime</th><th>Spare parts spend</th></tr></thead><tbody>'+rows+'</tbody>';
+  show('final');
+  jingle([523,659,784,1047,784,1047,1319]);
+  confetti();
+}
+var cf=null;
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  var c=$('#confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  var cols=['#BAFF42','#89D701','#FFFFF0','#F8F8CB','#C9B8FF'],P=[];
+  for(var i=0;i<140;i++)P.push({x:Math.random()*c.width,y:-Math.random()*c.height*.6,w:6+Math.random()*6,h:4+Math.random()*8,vy:2+Math.random()*3.5,vx:-1.5+Math.random()*3,r:Math.random()*6,vr:-.2+Math.random()*.4,c:cols[i%cols.length]});
+  var t0=performance.now();cancelAnimationFrame(cf);
+  (function f(t){
+    x.clearRect(0,0,c.width,c.height);
+    P.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    if(t-t0<5000)cf=requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+
+/* ---------- misc controls ---------- */
+$('#againBtn').addEventListener('click',function(){S=null;startGame()});
+$('#newBtn').addEventListener('click',function(){S=null;renderNames();show('setup')});
+$('#quitBtn').addEventListener('click',function(){clearInterval(chase);chase=null;S=null;show('setup')});
+$('#muteBtn').addEventListener('click',function(){muted=!muted;this.textContent=muted?'Sound off':'Sound on';this.setAttribute('aria-pressed',String(muted))});
+document.addEventListener('keydown',function(e){
+  if(e.code!=='Space'||!S||$('#game').hidden)return;
+  var a=document.activeElement;
+  if(a&&(a.tagName==='INPUT'||(a.tagName==='BUTTON'&&a.id!=='main')))return;
+  e.preventDefault();
+  var m=$('#main');if(m&&!m.disabled){e.stopPropagation();onMain()}
+});
+document.addEventListener('keyup',function(e){if(e.code==='Space'&&$('#game')&&!$('#game').hidden){var a=document.activeElement;if(a&&a.id==='main')e.preventDefault()}});
+})();
+</script>
+</body>
+</html>
